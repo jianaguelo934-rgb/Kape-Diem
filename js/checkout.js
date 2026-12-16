@@ -92,8 +92,8 @@ function renderStepBag(body) {
     <div class="checkout-card">
       <h2>Make it a pair</h2>
       <div class="bag-row">
-        <div class="bag-info"><strong>Ube Cheese Pandesal (2 pcs) · ₱95</strong><span class="micro">Warm from the oven, best with coffee.</span></div>
-        <button class="pill pill-dark pill-sm" type="button" data-quick-add="ube-pandesal">+ Add pandesal</button>
+        <div class="bag-info"><strong>Classic Croffle · ₱145</strong><span class="micro">Baked fresh, best with coffee.</span></div>
+        <button class="pill pill-dark pill-sm" type="button" data-quick-add="classic-croffle">+ Add croffle</button>
       </div>
     </div>
 
@@ -287,7 +287,7 @@ async function placeOrder() {
   if (API_BASE === null) { placeOrderLocal(); return; }
   try {
     const resp = await fetch(API_BASE + "/api/orders", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json", ...memberAuthHeaders() },
       body: JSON.stringify({
         items: S.bag.map((i) => ({ id: i.itemId, qty: i.qty, summary: i.summary, note: i.note })),
         type: co.type, timeLabel: co.type === "dinein" ? "Dine-in" : co.time,
@@ -359,6 +359,7 @@ function placeOrderLocal() {
   });
   if (pts > 0) S.activities.unshift({ label: `Today · ${S.bag[0]?.name || "Order"}`, pts: `+${pts} pts` });
   S.bag = []; S.promo = null; S.appliedReward = null; // consumed by this order
+  if (data.member) applyMemberProfile(data.member); // server is the source of truth when logged in
   co.step = 5; co.paymentError = false;
   save(); updateBagBadge(); syncMemberUI();
   window.scrollTo({ top: 0 });

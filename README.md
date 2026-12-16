@@ -31,7 +31,7 @@ Plain HTML/CSS/JS, no build step.
 | `admin.html` | Separate PIN-gated staff page (stats, reservations, orders, menu manager, store settings) |
 | `styles.css` | Design tokens + components (palette, Fraunces/DM Sans/Caveat, pills, cards, calendar, tab bar) |
 | `js/data.js` | Menu/products, categories, customization options, rewards catalog, FAQs, photos |
-| `js/state.js` | App state + persistence, settings, helpers, server-data loading, realtime (SSE) events |
+| `js/state.js` | App state + persistence, settings, member session, helpers, server-data loading, realtime (SSE) events |
 | `js/checkout.js` | 5-step checkout flow and order placement |
 | `js/admin.js` | Admin logic: dashboard, reservations/orders, menu manager, store settings, PIN gate |
 | `app.js` | Customer router/views (home, reserve, menu, item detail, rewards), controls, init |
@@ -43,7 +43,7 @@ Plain HTML/CSS/JS, no build step.
 - **Menu** — search + category chips, 28 items across 6 categories with real ingredient lists (also shown on the homepage favorites rail).
 - **Item detail** — size/milk/temperature/sweetness/extras with live price math, quantity, notes, pairings, Add to Order.
 - **Bag / Checkout (5 steps)** — bag review with promo code (`KAPE10` = 10% off), order type (Pickup / Dine-in / Delivery ₱49, address when delivery), details validation, payment (GCash, Maya, Card, Cash — label adapts to pickup/delivery/dine-in) with a "preview payment issue" error state, order confirmation with Received → Brewing → Ready status that advances automatically (plus a manual Refresh) and points earned (1 pt / ₱10).
-- **Rewards** — member card with live points/tier/progress, cup stamps, redeemable rewards (Free pastry/drink redeem into a ₱130/₱180 credit applied in your bag, removable with a points refund), activity feed, member code.
+- **Rewards** — member card with live points/tier/progress, cup stamps, redeemable rewards (Free croffle/drink redeem into a ₱145/₱189 credit applied in your bag, removable with a points refund), activity feed, member code, and an **optional member login** (phone + PIN): logged out, points live in this browser; logged in, points/cups/rewards follow the account across devices (server-backed, hashed PIN, rate-limited).
 - **More / About / Contact / FAQ** — story timeline, values, team, events, hours, stylized map card, contact form, accordion FAQs.
 
 ## Admin access

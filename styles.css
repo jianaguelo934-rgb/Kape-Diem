@@ -378,6 +378,7 @@ main { min-height: 60vh; }
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .menu-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+.menu-photo { display: block; height: 150px; border-radius: 12px; margin-bottom: 6px; }
 .menu-card .eyebrow { font-size: 11px; letter-spacing: 0.12em; color: var(--clay); }
 .menu-card h3, .menu-card-title { font-family: var(--serif); font-size: 21px; line-height: 27px; font-weight: 400; }
 .menu-card .micro { color: var(--ink); }
@@ -445,6 +446,9 @@ main { min-height: 60vh; }
 
 /* ------------------------------- rewards -------------------------------- */
 .member-card { display: flex; flex-direction: column; gap: 12px; padding: 24px; margin: 20px 0; }
+.member-auth-grid { display: grid; gap: 10px; }
+.member-auth-grid input { width: 100%; border: 0; border-radius: var(--r-input); background: var(--cream); padding: 12px 14px; min-height: 48px; font-size: 15px; }
+.member-auth-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .member-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .member-points { color: var(--paper); font-size: 44px; line-height: 1; }
 .tier-badge {
@@ -464,7 +468,8 @@ main { min-height: 60vh; }
 .reward-card h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; }
 .reward-card .price-line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .reward-card .pill { align-self: flex-start; margin-top: 6px; }
-.member-qr-card { margin: 28px 0; align-items: center; }
+.member-code-card { margin: 28px 0; align-items: center; }
+#member-auth { margin-top: 20px; }
 .how-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 28px; }
 .how-list li { font-size: 16px; }
 .activity { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; }

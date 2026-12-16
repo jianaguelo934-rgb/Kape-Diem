@@ -20,7 +20,7 @@ const defaultState = () => ({
   orders: [],              // order history snapshots (admin view)
   menuOverrides: {},       // {itemId: {price, soldOut, name, category, desc, ingredients, notes, photo, featured, deleted}} — admin edits
   customItems: [],         // admin-created products (same shape as MENU items)
-  settings: { deliveryFee: 49, pointsDivisor: 10, rewardCredits: { pastry: 130, drink: 180 }, promoCodes: { KAPE10: 0.1, TARA15: 0.15 } },
+  settings: { deliveryFee: 49, pointsDivisor: 10, rewardCredits: { pastry: 145, drink: 189 }, promoCodes: { KAPE10: 0.1, TARA15: 0.15 } },
 });
 
 let S = defaultState();
@@ -34,7 +34,7 @@ S.menuOverrides = S.menuOverrides && typeof S.menuOverrides === "object" ? S.men
 S.reservations = Array.isArray(S.reservations) ? S.reservations : [];
 S.orders = Array.isArray(S.orders) ? S.orders : [];
 const mergedSettings = Object.assign({ deliveryFee: 49, pointsDivisor: 10 }, S.settings || {});
-mergedSettings.rewardCredits = (S.settings && S.settings.rewardCredits) || { pastry: 130, drink: 180 };
+mergedSettings.rewardCredits = (S.settings && S.settings.rewardCredits) || { pastry: 145, drink: 189 };
 mergedSettings.promoCodes = (S.settings && S.settings.promoCodes) || { KAPE10: 0.1, TARA15: 0.15 };
 S.settings = mergedSettings;
 if (!S.settings.adminPin) S.settings.adminPin = hashPin("2026"); // default PIN — change in admin Store settings
@@ -63,6 +63,42 @@ function setAdminUnlocked() {
 }
 function clearAdminUnlocked() {
   try { sessionStorage.removeItem(ADMIN_SESSION_KEY); sessionStorage.removeItem("kd-admin-token"); } catch (e) {}
+}
+
+/* -------- optional Kapé Club member login (server-backed) -------- */
+const MEMBER_TOKEN_KEY = "kd-member-token";
+function memberToken() { try { return localStorage.getItem(MEMBER_TOKEN_KEY); } catch (e) { return null; } }
+function setMemberToken(t) { try { localStorage.setItem(MEMBER_TOKEN_KEY, t); } catch (e) {} }
+function clearMemberToken() { try { localStorage.removeItem(MEMBER_TOKEN_KEY); } catch (e) {} }
+function memberAuthHeaders() {
+  const t = memberToken();
+  return t ? { Authorization: "Bearer " + t } : {};
+}
+function applyMemberProfile(m) {
+  if (!m) return;
+  S.memberProfile = m;
+  S.memberName = m.name;
+  S.memberCode = m.code;
+  S.points = m.points;
+  S.cups = m.cups;
+  S.activities = Array.isArray(m.activities) ? m.activities : [];
+  if (m.pendingReward) {
+    const r = REWARDS.find((x) => x.id === m.pendingReward.rewardId);
+    S.appliedReward = { id: m.pendingReward.rewardId, name: r ? r.name : "Reward", credit: m.pendingReward.credit };
+  } else {
+    S.appliedReward = null;
+  }
+  if (!co.name && m.name) co.name = m.name;
+  if (!co.phone && m.phone) co.phone = m.phone;
+  save();
+}
+async function loadMemberSession() {
+  if (API_BASE === null || !memberToken()) return;
+  try {
+    const resp = await fetch(API_BASE + "/api/members/me", { headers: memberAuthHeaders() });
+    if (resp.ok) { const d = await resp.json(); applyMemberProfile(d.member); }
+    else if (resp.status === 401) clearMemberToken();
+  } catch (e) {}
 }
 
 function save() {

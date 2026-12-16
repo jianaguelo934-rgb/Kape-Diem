@@ -360,6 +360,7 @@ function renderMenu() {
       <div class="menu-grid">
       ${items.map((it) => `
         <button type="button" class="menu-card" data-open-item="${it.id}">
+          <span class="menu-photo photo photo--img" aria-hidden="true" style="background-image:url('${itemPhoto(it)}')"></span>
           ${it.soldOut ? `<span class="eyebrow accent-clay">Sold out</span>` : ""}
           ${it.badge ? `<span class="eyebrow">${esc(it.badge)}</span>` : ""}
           <span class="menu-card-title">${esc(it.name)}</span>
@@ -396,7 +397,7 @@ function openItem(id) {
   $("#item-desc").textContent = item.desc;
   $("#item-ingredients").innerHTML = `<strong>Ingredients:</strong> ${esc(item.ingredients || "")}`;
   $("#item-notes").textContent = item.notes || "";
-  const isDrink = ["Espresso", "Pour Over", "Signature Drinks", "Non-Coffee", "Local Favorites"].includes(item.category);
+  const isDrink = ["Coffee", "Signature Drinks", "Non-Coffee", "Matcha", "Soda"].includes(item.category);
   $("#item-options-title").hidden = !isDrink;
   const photo = $("#item-photo");
   photo.setAttribute("aria-label", `${item.name} photo`);
@@ -411,7 +412,7 @@ function openItem(id) {
 
 function renderItemOptions() {
   const wrap = $("#item-options");
-  const isDrink = ["Espresso", "Pour Over", "Signature Drinks", "Non-Coffee", "Local Favorites"].includes(itemDraft.item.category);
+  const isDrink = ["Coffee", "Signature Drinks", "Non-Coffee", "Matcha", "Soda"].includes(itemDraft.item.category);
   if (!isDrink) { wrap.innerHTML = ""; return; }
   wrap.innerHTML = PAIN_OPTIONS.map((g) => {
     const chips = g.choices.map((c) => {
@@ -458,7 +459,7 @@ function updateItemTotal() {
 }
 
 function renderItemPairs() {
-  const pairs = ["almond-croissant", "ube-pandesal", "espresso"];
+  const pairs = ["classic-croffle", "egg-sandwich", "latte"];
   $("#item-pairs").innerHTML = pairs.map((pid) => {
     const it = itemById(pid);
     return `<div class="pair-card">
@@ -490,6 +491,7 @@ function addCurrentItemToBag() {
 /* ------------------------------- rewards -------------------------------- */
 function renderRewards() {
   syncMemberUI();
+  renderMemberAuth();
 
   $("#cup-row").innerHTML = Array.from({ length: 8 }, (_, i) =>
     `<span class="cup${i < S.cups ? "" : " is-empty"}" aria-hidden="true">${i < S.cups ? "☕" : "○"}</span>`).join("");
@@ -525,11 +527,98 @@ function renderRewards() {
 
 
 
-function redeemReward(id) {
+function renderMemberAuth() {
+  const wrap = $("#member-auth");
+  if (!wrap) return;
+  if (S.memberProfile) {
+    wrap.innerHTML = `<div class="card card-paper member-auth-row">
+      <div>
+        <p class="label-strong">Signed in as ${esc(S.memberProfile.name)}</p>
+        <p class="micro">${esc(S.memberProfile.phone)} · your points follow you on any device</p>
+      </div>
+      <button class="pill pill-light pill-sm" type="button" id="member-logout">Log out</button>
+    </div>`;
+    $("#member-logout").addEventListener("click", memberLogout);
+    return;
+  }
+  wrap.innerHTML = `<div class="card card-paper stack">
+    <p class="label-strong">Kapé Club member? Log in to keep your points.</p>
+    <p class="micro">Logged out, points live only in this browser. Log in and they follow your account.</p>
+    <div class="member-auth-grid">
+      <label class="sr-only" for="ma-phone">Mobile number</label>
+      <input id="ma-phone" type="tel" autocomplete="tel" placeholder="Mobile number" />
+      <label class="sr-only" for="ma-name">Name</label>
+      <input id="ma-name" type="text" autocomplete="name" placeholder="Name (for new accounts)" />
+      <label class="sr-only" for="ma-pin">PIN</label>
+      <input id="ma-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="4-digit PIN" />
+    </div>
+    <p class="form-error" id="ma-error" role="alert" hidden></p>
+    <div class="row-wrap">
+      <button class="pill pill-dark pill-sm" type="button" id="ma-login">Log in</button>
+      <button class="pill pill-light pill-sm" type="button" id="ma-register">Create account</button>
+    </div>
+  </div>`;
+  $("#ma-login").addEventListener("click", () => memberAuthAction("login"));
+  $("#ma-register").addEventListener("click", () => memberAuthAction("register"));
+}
+
+async function memberAuthAction(kind) {
+  const phone = $("#ma-phone").value.trim();
+  const name = $("#ma-name").value.trim();
+  const pin = $("#ma-pin").value.trim();
+  const err = $("#ma-error");
+  const fail = (msg) => { err.textContent = msg; err.hidden = false; };
+  if (!phone) return fail("Enter your mobile number.");
+  if (kind === "register" && !name) return fail("Enter your name.");
+  if (!/^\d{4,6}$/.test(pin)) return fail("PIN must be 4–6 digits.");
+  if (API_BASE === null) return fail("Member accounts need the server running (node server.js).");
+  try {
+    const resp = await fetch(API_BASE + "/api/members/" + kind, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(kind === "register" ? { phone, name, pin } : { phone, pin }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) return fail(data.error || "Something went wrong.");
+    setMemberToken(data.token);
+    applyMemberProfile(data.member);
+    renderRewards();
+    toast(kind === "register" ? "Welcome to Kapé Club!" : "Welcome back!");
+  } catch (e) { fail("Could not reach the server."); }
+}
+
+async function memberLogout() {
+  if (memberToken() && API_BASE !== null) {
+    fetch(API_BASE + "/api/members/logout", { method: "POST", headers: memberAuthHeaders() }).catch(() => {});
+  }
+  clearMemberToken();
+  S.memberProfile = null;
+  S.memberName = null;
+  S.points = 0; S.cups = 0; S.activities = []; S.appliedReward = null;
+  S.memberCode = "KD–" + Math.floor(1000 + Math.random() * 9000); // local code again
+  save(); renderRewards();
+  toast("Logged out. Your points stay safe on your account.");
+}
+
+async function redeemReward(id) {
   const r = REWARDS.find((x) => x.id === id);
   if (!r || r.points === null) return;
   if (S.points < r.points) { toast("Not quite enough points yet — keep sipping."); return; }
   if (S.appliedReward) { toast(`Your ${S.appliedReward.name} credit is already in your bag.`); return; }
+  if (S.memberProfile && API_BASE !== null) {
+    try {
+      const resp = await fetch(API_BASE + "/api/members/redeem", {
+        method: "POST", headers: { "Content-Type": "application/json", ...memberAuthHeaders() },
+        body: JSON.stringify({ rewardId: id }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) { toast(data.error || "Could not redeem that reward."); return; }
+      applyMemberProfile(data.member);
+      if (data.credit) S.appliedReward = { id, name: r.name, credit: data.credit };
+      save(); renderRewards(); syncMemberUI();
+      toast(data.credit ? `${r.name} redeemed — ${money(data.credit)} credit added to your bag.` : `${r.name} redeemed.`);
+    } catch (e) { toast("Could not reach the server."); }
+    return;
+  }
   S.points -= r.points;
   S.activities.unshift({ label: `Today · ${r.name} redeemed`, pts: `−${r.points} pts` });
   const credit = (S.settings.rewardCredits && S.settings.rewardCredits[id]) || 0;
@@ -543,11 +632,22 @@ function redeemReward(id) {
   }
 }
 
-function removeReward() {
+async function removeReward() {
   if (!S.appliedReward) return;
+  const name = S.appliedReward.name;
+  if (S.memberProfile && API_BASE !== null) {
+    try {
+      const resp = await fetch(API_BASE + "/api/members/refund", { method: "POST", headers: memberAuthHeaders() });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) { toast(data.error || "Could not refund that reward."); return; }
+      applyMemberProfile(data.member);
+      save(); syncMemberUI(); renderCheckout();
+      toast(`${name} removed — points refunded.`);
+    } catch (e) { toast("Could not reach the server."); }
+    return;
+  }
   const r = REWARDS.find((x) => x.id === S.appliedReward.id);
   const pts = r ? r.points : 0;
-  const name = S.appliedReward.name;
   S.appliedReward = null;
   if (pts) {
     S.points += pts;
@@ -815,6 +915,7 @@ function initControls() {
 async function init() {
   if (document.body.dataset.page === "admin") { initAdminPage(); return; }
   await loadServerData();
+  await loadMemberSession();
   renderHomeFavorites();
   renderMenuChips();
   renderMenu();

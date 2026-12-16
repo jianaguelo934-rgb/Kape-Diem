@@ -56,12 +56,13 @@ function defaultDb() {
     settings: {
       deliveryFee: 49,
       pointsDivisor: 10,
-      rewardCredits: { pastry: 130, drink: 180 },
+      rewardCredits: { pastry: 145, drink: 189 },
       promoCodes: { KAPE10: 0.1, TARA15: 0.15 },
     },
     reservations: [],
     orders: [],
     resCounters: {},
+    members: [],
     adminPin: freshPinRecord("2026"),
   };
 }
@@ -75,6 +76,7 @@ try {
   console.log("seeded data.json (" + db.items.length + " menu items)");
 }
 if (!db.resCounters || typeof db.resCounters !== "object") db.resCounters = {};
+if (!Array.isArray(db.members)) db.members = [];
 function persist() {
   const tmp = DATA_FILE + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
@@ -84,11 +86,41 @@ function persist() {
 /* --------------------------------- auth --------------------------------- */
 const tokens = new Map(); // token -> expiry ms
 const loginAttempts = new Map(); // ip -> {fails, lockedUntil}
+const memberTokens = new Map(); // token -> {memberId, exp}
 function issueToken() {
   const token = crypto.randomBytes(24).toString("hex");
   tokens.set(token, Date.now() + 8 * 3600 * 1000);
   return token;
 }
+function issueMemberToken(memberId) {
+  const token = crypto.randomBytes(24).toString("hex");
+  memberTokens.set(token, { memberId, exp: Date.now() + 30 * 24 * 3600 * 1000 });
+  return token;
+}
+function memberAuth(req) {
+  const h = String(req.headers.authorization || "");
+  if (!h.startsWith("Bearer ")) return null;
+  const token = h.slice(7);
+  const rec = memberTokens.get(token);
+  if (!rec) return null;
+  if (rec.exp <= Date.now()) { memberTokens.delete(token); return null; }
+  return db.members.find((m) => m.id === rec.memberId) || null;
+}
+function publicMember(m) {
+  return {
+    id: m.id, name: m.name, phone: m.phone, code: m.code,
+    points: m.points, cups: m.cups,
+    activities: (m.activities || []).slice(0, 20),
+    pendingReward: m.pendingReward || null,
+  };
+}
+function memberRewardInfo(id) {
+  const credits = db.settings.rewardCredits || {};
+  if (id === "pastry") return { name: "Free croffle", points: 250, credit: Number(credits.pastry) || 0 };
+  if (id === "drink") return { name: "Free drink", points: 400, credit: Number(credits.drink) || 0 };
+  return null;
+}
+
 function isAuthed(req) {
   const h = String(req.headers.authorization || "");
   if (!h.startsWith("Bearer ")) return false;
@@ -192,7 +224,7 @@ function paymentDisplayName(payment, type) {
   return PAYMENT_NAMES[payment] || String(payment || "");
 }
 
-function createOrder(input) {
+function createOrder(input, member) {
   const { items, type, timeLabel, address, name, phone, email, payment, promoCode, rewardId } = input || {};
   if (!Array.isArray(items) || !items.length) return { error: "Your bag is empty." };
   if (!ORDER_TYPES.includes(type)) return { error: "Please choose an order type." };
@@ -247,6 +279,15 @@ function createOrder(input) {
     createdAt: new Date().toISOString(),
   };
   db.orders.push(order);
+  if (member) {
+    order.memberId = member.id;
+    member.points += pointsEarned;
+    member.cups = Math.min(8, (member.cups || 0) + 1);
+    if ((member.activities || []).length >= 40) member.activities.length = 40;
+    member.activities = member.activities || [];
+    member.activities.unshift({ label: `Today · ${priced[0]?.name || "Order"}`, pts: `+${pointsEarned} pts` });
+    if (member.pendingReward && rewardId && member.pendingReward.rewardId === rewardId) member.pendingReward = null;
+  }
   persist();
   broadcast("orders", { code, status: 0 });
   return { order };
@@ -317,9 +358,10 @@ async function handleApi(req, res, url) {
   if (p === "/api/orders" && method === "POST") {
     const body = await readBody(req).catch(() => null);
     if (!body) return sendJson(res, 400, { error: "Invalid request body." });
-    const result = createOrder(body);
+    const member = memberAuth(req);
+    const result = createOrder(body, member);
     if (result.error) return sendJson(res, result.status || 400, { error: result.error });
-    return sendJson(res, 201, { order: result.order });
+    return sendJson(res, 201, { order: result.order, member: member ? publicMember(member) : null });
   }
 
   if (p.startsWith("/api/orders/") && p.endsWith("/status") && method === "GET") {
@@ -327,6 +369,87 @@ async function handleApi(req, res, url) {
     const o = db.orders.find((x) => x.code === code);
     if (!o) return sendJson(res, 404, { error: "Order not found." });
     return sendJson(res, 200, { code: o.code, status: o.status });
+  }
+
+  /* -------- Kapé Club member accounts (optional login) -------- */
+  if (p === "/api/members/register" && method === "POST") {
+    const body = await readBody(req).catch(() => null);
+    if (!body) return sendJson(res, 400, { error: "Invalid request body." });
+    const phone = String(body.phone || "").trim();
+    const digits = phone.replace(/\D/g, "");
+    const name = String(body.name || "").trim();
+    const pin = String(body.pin || "");
+    if (digits.length < 10) return sendJson(res, 400, { error: "Enter a valid mobile number." });
+    if (!name) return sendJson(res, 400, { error: "Enter your name." });
+    if (!/^\d{4,6}$/.test(pin)) return sendJson(res, 400, { error: "PIN must be 4–6 digits." });
+    if (db.members.some((m) => m.phone.replace(/\D/g, "") === digits)) return sendJson(res, 409, { error: "That number already has an account — please log in." });
+    const pinRec = freshPinRecord(pin);
+    const member = {
+      id: "M" + crypto.randomBytes(4).toString("hex"),
+      phone, name,
+      pinSalt: pinRec.salt, pinHash: pinRec.hash,
+      code: "KD–" + Math.floor(1000 + Math.random() * 9000),
+      points: 0, cups: 0, activities: [], pendingReward: null,
+      createdAt: new Date().toISOString(),
+    };
+    db.members.push(member);
+    persist();
+    return sendJson(res, 201, { token: issueMemberToken(member.id), member: publicMember(member) });
+  }
+  if (p === "/api/members/login" && method === "POST") {
+    const ip = (req.socket && req.socket.remoteAddress) || "unknown";
+    const key = "member:" + ip;
+    const now = Date.now();
+    const rec = loginAttempts.get(key);
+    if (rec && rec.lockedUntil > now) return sendJson(res, 429, { error: "Too many attempts. Try again in a minute." });
+    const body = await readBody(req).catch(() => null);
+    if (!body) return sendJson(res, 400, { error: "Invalid request body." });
+    const digits = String(body.phone || "").replace(/\D/g, "");
+    const member = db.members.find((m) => m.phone.replace(/\D/g, "") === digits);
+    const candidate = member ? Buffer.from(hashPin(String(body.pin || ""), member.pinSalt), "hex") : null;
+    const stored = member ? Buffer.from(member.pinHash, "hex") : null;
+    const ok = !!(member && candidate && stored && candidate.length === stored.length && crypto.timingSafeEqual(candidate, stored));
+    if (!ok) {
+      const next = { fails: ((rec && rec.fails) || 0) + 1, lockedUntil: 0 };
+      if (next.fails >= 5) { next.lockedUntil = now + 60000; next.fails = 0; }
+      loginAttempts.set(key, next);
+      return sendJson(res, 401, { error: "Number or PIN is incorrect." });
+    }
+    loginAttempts.delete(key);
+    return sendJson(res, 200, { token: issueMemberToken(member.id), member: publicMember(member) });
+  }
+  if (p.startsWith("/api/members/") && ["me", "logout", "redeem", "refund"].includes(p.slice("/api/members/".length))) {
+    const member = memberAuth(req);
+    if (!member) return sendJson(res, 401, { error: "Please log in again." });
+    const action = p.slice("/api/members/".length);
+    if (action === "me" && method === "GET") return sendJson(res, 200, { member: publicMember(member) });
+    if (action === "logout" && method === "POST") {
+      const h = String(req.headers.authorization || "").slice(7);
+      memberTokens.delete(h);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (action === "redeem" && method === "POST") {
+      const body = await readBody(req).catch(() => ({}));
+      const info = memberRewardInfo(body.rewardId);
+      if (!info) return sendJson(res, 400, { error: "Unknown reward." });
+      if (member.pendingReward) return sendJson(res, 409, { error: "One reward at a time." });
+      if (member.points < info.points) return sendJson(res, 400, { error: "Not enough points yet." });
+      member.points -= info.points;
+      member.pendingReward = { rewardId: body.rewardId, points: info.points, credit: info.credit };
+      member.activities = member.activities || [];
+      member.activities.unshift({ label: `Today · ${info.name} redeemed`, pts: `−${info.points} pts` });
+      persist();
+      return sendJson(res, 200, { member: publicMember(member), credit: info.credit });
+    }
+    if (action === "refund" && method === "POST") {
+      if (!member.pendingReward) return sendJson(res, 400, { error: "No reward to refund." });
+      const info = memberRewardInfo(member.pendingReward.rewardId);
+      member.points += member.pendingReward.points;
+      member.activities.unshift({ label: `Reward returned · ${info ? info.name : member.pendingReward.rewardId}`, pts: `+${member.pendingReward.points} pts` });
+      member.pendingReward = null;
+      persist();
+      return sendJson(res, 200, { member: publicMember(member) });
+    }
   }
 
   /* -------- admin-only below -------- */
