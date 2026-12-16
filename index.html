@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F5EBDD" />
+  <title>Kapé Diem · A little time, just for you</title>
+  <meta name="description" content="Kapé Diem is a cozy café on Rizal Street, Mati City, Davao Oriental. Reserve a corner, order your usual, collect Kapé Club points." />
+  <meta property="og:title" content="Kapé Diem · A little time, just for you" />
+  <meta property="og:description" content="Reserve a cozy corner, order your usual, collect Kapé Club points." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?q=80&w=1200&auto=format&fit=crop" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=DM+Sans:ital,wght@0,400;0,500;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="assets/kape-diem-logo.jpg" />
+</head>
+<body data-view="home">
+
+  <a class="skip-link" href="#app">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/"><img class="brand-logo" src="assets/kape-diem-logo.jpg" alt="" />Kapé Diem</a>
+      <nav class="main-nav" aria-label="Main">
+        <a href="#/" data-nav="home">Home</a>
+        <a href="#/menu" data-nav="menu">Menu</a>
+        <a href="#/reserve" data-nav="reserve">Reserve</a>
+        <a href="#/rewards" data-nav="rewards">Rewards</a>
+        <a href="#/about" data-nav="about">About</a>
+        <a href="#/contact" data-nav="contact">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <a class="bag-link" href="#/bag">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          Bag <span class="bag-count" id="bag-count">0</span>
+        </a>
+        <a class="pill pill-dark pill-sm" href="#/menu">Order Now</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="app">
+    <noscript>
+      <div class="page-pad"><div class="card card-sand stack">
+        <h1 class="display display-md">Kapé Diem needs JavaScript for reservations and ordering.</h1>
+        <p class="body-text">You can still visit us at 2nd Floor, Door 1, Valles Building, Rizal Street, City of Mati (in front of PNB Mati) — open daily, 10AM–10PM. Call +63 930 021 4475.</p>
+      </div></div>
+    </noscript>
+
+    <!-- ============================= HOME ============================= -->
+    <section class="view" id="view-home" aria-labelledby="home-title">
+      <div class="home-wrap">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">Tucked away. Worth finding.</p>
+            <h1 id="home-title" class="display display-xl">Good coffee. Familiar faces.<br />A little room to slow down.</h1>
+            <div class="hero-actions">
+              <a href="#/menu" class="pill pill-dark">Order Now <span aria-hidden="true">→</span></a>
+              <a href="#/reserve" class="pill pill-light">Reserve a Seat</a>
+            </div>
+            <p class="status-line"><span class="dot" aria-hidden="true">●</span> Open daily · 10AM–10PM</p>
+          </div>
+          <div class="photo photo--img hero-photo" role="img" aria-label="Inside Kapé Diem café" style="background-image:url('assets/kape-diem-interior.jpg')">
+            <span class="photo-caption">Rizal Street, Mati City</span>
+          </div>
+        </div>
+
+        <div class="home-split">
+          <div class="stack">
+            <p class="hand">Tara, kape tayo.</p>
+            <h2 class="display display-lg">A small space.<br />A little belonging.</h2>
+            <p class="body-text">We brew Philippine coffee and make room for your everyday stories. Find us just beyond the busy street.</p>
+            <a class="text-link" href="#/about">Our Story <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="photo photo--img photo-tall" role="img" aria-label="Coffee being poured at the bar" style="background-image:url('https://images.unsplash.com/photo-1442512595331-e89e73853f31?q=80&w=1000&auto=format&fit=crop')">
+          </div>
+        </div>
+
+        <section class="home-section" aria-labelledby="usual-title">
+          <h2 class="display display-lg" id="usual-title">Your next usual</h2>
+          <p class="body-text">A few neighborhood favorites.</p>
+          <div class="hscroll" id="home-favorites"><!-- rendered --></div>
+        </section>
+
+        <div class="home-split home-split-flip">
+          <div class="photo photo--img photo-square" role="img" aria-label="Fresh pastries on the counter" style="background-image:url('https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=1000&auto=format&fit=crop')">
+          </div>
+          <div class="card card-paper stack">
+            <p class="eyebrow accent-clay">Best seller</p>
+            <h2 class="display display-md">Baked for slow mornings</h2>
+            <p class="body-text">Almond Croissant · buttery, flaky, baked fresh. · ₱130</p>
+            <a href="#/menu" class="pill pill-light pill-sm">+ Add a little something</a>
+          </div>
+        </div>
+
+        <div class="home-split">
+          <div class="photo photo--img photo-wide" role="img" aria-label="Afternoon light across the tables" style="background-image:url('https://images.unsplash.com/photo-1521017432531-fbd92d768814?q=80&w=1200&auto=format&fit=crop')">
+          </div>
+          <div class="card card-sand stack">
+            <h2 class="display display-md">Where the afternoons slow down.</h2>
+            <p class="quote">“A window seat, a flat white, and my best ideas.”</p>
+            <p class="micro">MS · Mika Santos, student</p>
+            <p class="quote">“The barako keeps me going, the quiet makes me stay.”</p>
+            <p class="micro">JR · Jules Reyes, designer</p>
+          </div>
+        </div>
+
+        <div class="home-split">
+          <div class="card card-ink stack">
+            <h2 class="display display-md on-ink">A little thank-you<br />for coming back.</h2>
+            <p class="stamp-dots" aria-hidden="true">● ● ● ● ● ● ○ ○</p>
+            <p class="on-ink-soft" id="home-cups-line">6 of 8 cups to a free drink</p>
+            <a href="#/rewards" class="pill pill-cream pill-sm">Join Kapé Club</a>
+          </div>
+          <div class="card card-paper stack">
+            <h2 class="display display-md">Your hidden corner.</h2>
+            <p class="body-text">2nd Floor, Door 1, Valles Building, Rizal Street, City of Mati</p>
+            <p class="body-text">Right in front of PNB Mati — head upstairs to the second floor.</p>
+            <p class="micro">Open daily · 10AM–10PM</p>
+            <a href="#/contact" class="pill pill-light pill-sm">Get Directions ↗</a>
+          </div>
+        </div>
+
+        <div class="card card-sand cta-band stack">
+          <h2 class="display display-lg">Save a seat for you.</h2>
+          <div class="row-wrap">
+            <a href="#/reserve" class="pill pill-dark">Reserve a Seat</a>
+            <a href="#/menu" class="pill pill-dark">Order your usual</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ RESERVE ============================ -->
+    <section class="view" id="view-reserve" aria-labelledby="reserve-title">
+      <div class="page-pad reserve-layout">
+        <div class="reserve-main">
+          <header class="page-head">
+            <p class="eyebrow">A little time, just for you</p>
+            <h1 class="display display-lg" id="reserve-title">Find your favorite corner.</h1>
+            <p class="body-text">Tara, kape tayo. Save a cozy spot for coffee, catch-ups or a quiet afternoon.</p>
+            <p class="steps-chip" aria-hidden="true">1&nbsp;&nbsp;Date &amp; time&nbsp;&nbsp;&nbsp;&nbsp;2&nbsp;&nbsp;Your spot&nbsp;&nbsp;&nbsp;&nbsp;3&nbsp;&nbsp;Details</p>
+          </header>
+
+          <section class="res-block" aria-labelledby="date-title">
+            <h2 class="display display-md" id="date-title">01&nbsp;&nbsp;Choose a date</h2>
+            <div class="card card-paper calendar-card">
+              <div class="calendar-head">
+                <button class="icon-btn" id="cal-prev" type="button" aria-label="Previous month"><span aria-hidden="true">←</span></button>
+                <p class="cal-month" id="cal-month">June 2026</p>
+                <button class="icon-btn" id="cal-next" type="button" aria-label="Next month"><span aria-hidden="true">→</span></button>
+              </div>
+              <div class="cal-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+              <div class="cal-grid" id="cal-grid" role="group" aria-label="Choose a date"></div>
+              <p class="cal-legend"><span>○ Today</span><span>• Available</span><span><s>18</s> Unavailable</span></p>
+            </div>
+          </section>
+
+          <section class="res-block" aria-labelledby="time-title">
+            <h2 class="display display-md" id="time-title">02&nbsp;&nbsp;Pick a time</h2>
+            <div id="time-groups" class="time-groups"></div>
+            <a href="#/faq" class="text-link muted" id="waitlist-link" hidden>Join the waitlist →</a>
+          </section>
+
+          <section class="res-block" aria-labelledby="spot-title">
+            <h2 class="display display-md" id="spot-title">03&nbsp;&nbsp;Make yourself comfortable</h2>
+
+            <div class="card card-paper party-card">
+              <p class="label-strong">Party size</p>
+              <div class="stepper">
+                <button class="round-btn" id="party-minus" type="button" aria-label="One fewer guest"><span aria-hidden="true">−</span></button>
+                <output class="stepper-value" id="party-value" aria-live="polite">2</output>
+                <button class="round-btn" id="party-plus" type="button" aria-label="One more guest"><span aria-hidden="true">+</span></button>
+              </div>
+            </div>
+            <p class="help-text">For more than 10 guests, please contact us.</p>
+
+            <p class="label-strong seating-label">Seating preference</p>
+            <div class="seating-grid" id="seating-grid"><!-- rendered --></div>
+          </section>
+
+          <section class="res-block" aria-labelledby="details-title">
+            <h2 class="display display-md" id="details-title">04&nbsp;&nbsp;A few details</h2>
+            <form class="res-form" id="res-form" novalidate>
+              <div class="field">
+                <label for="res-name">Full name</label>
+                <input id="res-name" name="name" type="text" autocomplete="name" placeholder="Your name" required />
+              </div>
+              <div class="field">
+                <label for="res-phone">Mobile number</label>
+                <input id="res-phone" name="phone" type="tel" autocomplete="tel" placeholder="+63 9XX XXX XXXX" required />
+              </div>
+              <div class="field">
+                <label for="res-email">Email</label>
+                <input id="res-email" name="email" type="email" autocomplete="email" placeholder="Email address" />
+              </div>
+              <div class="field">
+                <label for="res-notes">Notes <span class="optional">(optional)</span></label>
+                <textarea id="res-notes" name="notes" rows="2" placeholder="Special requests…"></textarea>
+              </div>
+              <p class="form-error" id="res-error" role="alert" hidden></p>
+            </form>
+          </section>
+        </div>
+
+        <aside class="reserve-aside">
+          <h2 class="display display-md">Your reservation</h2>
+          <div class="card card-sand summary-card">
+            <p class="summary-line" id="sum-date">Pick a date</p>
+            <div class="summary-row">
+              <p class="summary-line" id="sum-time">Pick a time</p>
+              <p class="summary-line" id="sum-party">2 guests</p>
+            </div>
+            <p class="summary-line" id="sum-seat">Window nook</p>
+            <p class="micro" id="sum-note">No deposit needed. Just bring yourself.</p>
+          </div>
+          <button class="pill pill-dark pill-block" id="res-confirm" type="button">Confirm Reservation</button>
+          <p class="micro center">We’ll hold your table for 15 minutes.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================== CONFIRMATION ========================== -->
+    <section class="view" id="view-confirmed" aria-labelledby="confirmed-title">
+      <div class="page-pad narrow center-text">
+        <div class="seal" aria-hidden="true">
+          <svg viewBox="0 0 80 80" width="80" height="80"><circle cx="40" cy="40" r="37" fill="#E6D5BC"/><path d="M26 41l9 9 19-20" fill="none" stroke="#2A1F1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h1 class="display display-lg" id="confirmed-title">A seat saved for you.</h1>
+        <p class="body-text" id="confirmed-sub">See you soon. Your little corner is waiting.</p>
+        <p class="badge-pill">✓&nbsp;&nbsp;Reservation confirmed</p>
+
+        <div class="card card-paper ticket" id="ticket"><!-- rendered --></div>
+
+        <div class="stack-actions">
+          <button class="pill pill-dark pill-block" id="add-calendar" type="button">Add to Calendar</button>
+          <button class="pill pill-sand pill-block" id="modify-res" type="button">Modify reservation</button>
+          <button class="pill pill-paper pill-block" id="cancel-res" type="button">Cancel reservation</button>
+        </div>
+
+        <p class="body-text muted">We’ll hold your table for 15 minutes.</p>
+        <p class="body-text">Running late? Give us a quick heads-up and we’ll do our best to help.</p>
+        <div class="stack-actions">
+          <a class="pill pill-sand pill-block" href="#/contact">Contact the café</a>
+          <a class="pill pill-dark pill-block" href="#/menu">Browse the menu</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== MENU ============================== -->
+    <section class="view" id="view-menu" aria-labelledby="menu-title">
+      <div class="page-pad">
+        <header class="page-head">
+          <h1 class="display display-lg" id="menu-title">Brewed for your kind of day.</h1>
+          <p class="body-text">Local beans, familiar comforts. Made slowly. Served with care.</p>
+          <p class="micro">Real ingredients are listed for every item. Please tell our team about allergies before ordering.</p>
+        </header>
+
+        <div class="card card-paper search-card">
+          <label class="sr-only" for="menu-search">Search the menu</label>
+          <input id="menu-search" type="search" placeholder="Search the menu" />
+          <p class="micro">Try “latte” or “pandesal”</p>
+        </div>
+
+        <div class="chips hscroll" id="menu-chips" role="tablist" aria-label="Menu categories"></div>
+
+        <div id="menu-sections"><!-- rendered --></div>
+        <p class="empty-state" id="menu-empty" hidden>No cups match that search. Try “latte” or “pandesal”.</p>
+      </div>
+    </section>
+
+    <!-- =========================== ITEM DETAIL =========================== -->
+    <section class="view" id="view-item" aria-labelledby="item-title">
+      <div class="page-pad item-layout">
+        <div class="item-main">
+          <a class="text-link muted" href="#/menu">← Back to Menu</a>
+          <div class="photo photo--img photo-item" id="item-photo" role="img" aria-label="Drink photo" style="background-image:url('https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=1200&auto=format&fit=crop')">
+            <span class="photo-mark" aria-hidden="true"></span>
+          </div>
+          <p class="eyebrow">Your coffee, your way</p>
+          <h1 class="display display-lg" id="item-title">Spanish Latte</h1>
+          <p class="item-meta" id="item-meta">₱165 · ★ 4.9 (48)</p>
+          <p class="body-text" id="item-desc"></p>
+          <p class="body-text" id="item-ingredients"></p>
+          <p class="micro" id="item-notes"></p>
+
+          <h2 class="display display-md" id="item-options-title">Make it your usual</h2>
+          <div id="item-options"><!-- rendered --></div>
+
+          <div class="field">
+            <label for="item-note">Anything we should know?</label>
+            <textarea id="item-note" rows="2" placeholder="Special instructions…"></textarea>
+          </div>
+
+          <div class="card card-sand qty-card">
+            <div>
+              <p class="micro">Quantity</p>
+              <p class="display display-md" id="item-qty">1</p>
+            </div>
+            <div class="row-wrap">
+              <button class="pill pill-light pill-sm" id="item-minus" type="button">− One less</button>
+              <button class="pill pill-light pill-sm" id="item-plus" type="button">+ One more</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="item-aside">
+          <div class="card card-paper total-card">
+            <p class="micro">Total · Philippine pesos</p>
+            <p class="total-price"><span class="peso">₱</span><span class="display display-lg" id="item-total">165</span></p>
+            <button class="pill pill-dark pill-block" id="item-add" type="button">Add to Order →</button>
+          </div>
+          <h2 class="display display-md">Pairs well with</h2>
+          <div id="item-pairs" class="pair-list"><!-- rendered --></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================ CHECKOUT ============================ -->
+    <section class="view" id="view-checkout" aria-labelledby="checkout-title">
+      <div class="page-pad narrow">
+        <h1 class="display display-lg" id="checkout-title">A little happiness, to go.</h1>
+        <p class="body-text" id="checkout-sub">Your next coffee break is looking good.</p>
+        <div id="checkout-body"><!-- rendered --></div>
+      </div>
+    </section>
+
+    <!-- ============================= REWARDS ============================= -->
+    <section class="view" id="view-rewards" aria-labelledby="rewards-title">
+      <div class="page-pad">
+        <p class="eyebrow">Kapé Club</p>
+        <h1 class="display display-lg" id="rewards-title">Your usual,<br />and a little extra.</h1>
+        <p class="body-text">Good coffee comes with good things.</p>
+
+        <div class="card card-ink member-card">
+          <div class="member-head">
+            <div>
+              <p class="member-points display display-xl" id="member-points">0</p>
+              <p class="on-ink-soft">points to make your day</p>
+            </div>
+            <p class="tier-badge" id="member-tier">Regular</p>
+          </div>
+          <div class="progress" id="member-progress" role="progressbar" aria-label="Progress to next tier" aria-valuemin="0" aria-valuemax="700" aria-valuenow="0"><span id="member-progress-fill" style="width:0%"></span></div>
+          <p class="micro on-ink-soft" id="member-next-tier">300 points to Barista’s Friend</p>
+          <p class="micro on-ink-soft">Regular → Barista’s Friend → Insider</p>
+        </div>
+
+        <div class="card card-paper stack">
+          <h2 class="display display-md">Your next cup is on us. Almost.</h2>
+          <div class="cup-row" id="cup-row" aria-hidden="true"></div>
+          <p class="body-text" id="cups-line">0 of 8 cups to a free drink</p>
+          <p class="micro" id="cups-line-sub">8 more slow mornings to a free cup.</p>
+        </div>
+
+        <h2 class="display display-md">A little something for you</h2>
+        <div id="reward-list" class="reward-list"><!-- rendered --></div>
+
+        <div class="card card-sand stack center-text member-qr-card">
+          <h2 class="display display-md">See you at the counter</h2>
+          <p class="micro">Your member code</p>
+          <p class="display display-md" id="member-code">KD–0000</p>
+          <p class="body-text">Show this code at the counter when you order to earn and redeem points.</p>
+          <p class="micro">© Kapé Diem · A little loyalty, a lot of love.</p>
+        </div>
+
+        <h2 class="display display-md">Sip. Collect. Repeat.</h2>
+        <ol class="how-list">
+          <li>01&nbsp;&nbsp;Order your favorites in-store or online.</li>
+          <li id="points-rate-line">02&nbsp;&nbsp;Earn 1 point for every ₱10 spent.</li>
+          <li>03&nbsp;&nbsp;Enjoy little treats, on the house.</li>
+        </ol>
+
+        <h2 class="display display-md">Your recent coffee moments</h2>
+        <ul class="activity" id="activity-list"><!-- rendered --></ul>
+      </div>
+    </section>
+
+    <!-- ============================== MORE ============================== -->
+    <section class="view" id="view-more" aria-labelledby="more-title">
+      <div class="page-pad narrow">
+        <h1 class="display display-lg" id="more-title">A little more Kapé Diem.</h1>
+        <p class="body-text">Find your people. Find your corner.</p>
+        <div class="link-list">
+          <a class="card card-paper link-row" href="#/about"><span><strong>Our Story</strong><br /><span class="micro">Our story on Rizal Street</span></span><span aria-hidden="true">→</span></a>
+          <a class="card card-paper link-row" href="#/contact"><span><strong>Contact &amp; Location</strong><br /><span class="micro">Rizal Street · open daily 10AM–10PM</span></span><span aria-hidden="true">→</span></a>
+          <a class="card card-paper link-row" href="#/rewards"><span><strong>Kapé Club</strong><br /><span class="micro" id="more-points-line">0 points · Regular</span></span><span aria-hidden="true">→</span></a>
+          <a class="card card-paper link-row" href="#/menu"><span><strong>Explore the menu</strong><br /><span class="micro">Coffee, pastries, local favorites</span></span><span aria-hidden="true">→</span></a>
+          <a class="card card-paper link-row" href="#/faq"><span><strong>Questions</strong><br /><span class="micro">Wi-Fi, pets, groups, events</span></span><span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= ABOUT ============================= -->
+    <section class="view" id="view-about" aria-labelledby="about-title">
+      <div class="page-pad narrow">
+        <p class="hand muted">A little off the beaten path</p>
+        <h1 class="display display-xl" id="about-title">Good coffee.<br />Even better company.</h1>
+        <p class="body-text">We made the kind of place we always wanted to stumble upon.</p>
+        <div class="photo photo--img photo-wide" role="img" aria-label="Kapé Diem café on Rizal Street" style="background-image:url('assets/kape-diem-story.jpg')">
+        </div>
+
+        <h2 class="display display-md">Tara, kape tayo.</h2>
+        <p class="body-text">Kapé Diem opened its doors on Rizal Street in Mati City in September 2025 — a cozy second-floor space in front of PNB Mati for good food, great drinks, and even better company.</p>
+
+        <h2 class="display display-md">Small beginnings, slowly brewed.</h2>
+        <ul class="timeline">
+          <li><span class="micro">September 2025</span><strong>Grand opening</strong><p>Our doors opened on Rizal Street to a beautiful flock of coffee lovers — and we sold out on day one.</p></li>
+          <li><span class="micro">Every day</span><strong>Open 10AM–10PM</strong><p>Find us on the 2nd floor, Door 1, Valles Building — right in front of PNB Mati.</p></li>
+          <li><span class="micro">Follow along</span><strong>@kapediem.ph</strong><p>New limited-edition flavors and café updates are announced on Instagram and Facebook first.</p></li>
+        </ul>
+
+        <h2 class="display display-md">What matters to us</h2>
+        <div class="value-list">
+          <div class="card card-paper stack"><h3 class="display display-md">01&nbsp;&nbsp;Slow Coffee</h3><p class="body-text">Thoughtful brewing, honest ingredients, and no pressure to rush your cup.</p></div>
+          <div class="card card-paper stack"><h3 class="display display-md">02&nbsp;&nbsp;Local First</h3><p class="body-text">Philippine beans, neighborhood makers, and pastries with familiar flavors.</p></div>
+          <div class="card card-paper stack"><h3 class="display display-md">03&nbsp;&nbsp;Everyone’s Welcome</h3><p class="body-text">Come as you are. There’s a seat for your big ideas—or your very quiet afternoon.</p></div>
+        </div>
+
+        <div class="card card-ink stack">
+          <h2 class="display display-md on-ink">Grown close.<br />Poured with care.</h2>
+          <p class="on-ink-soft">From highland harvests to Batangas barako, every cup connects us to the hands behind it.</p>
+          <ul class="bean-list">
+            <li>BENGUET · Chocolatey &amp; balanced</li>
+            <li>SAGADA · Bright &amp; gently floral</li>
+            <li>BATANGAS · Bold, soulful barako</li>
+          </ul>
+        </div>
+
+        <h2 class="display display-md">Find us in Mati</h2>
+        <div class="people-grid">
+          <div class="card card-paper stack"><div class="avatar">⌂</div><strong>Visit us</strong><p class="micro">2nd Floor, Door 1, Valles Building, Rizal Street — in front of PNB Mati</p></div>
+          <div class="card card-paper stack"><div class="avatar">◷</div><strong>Open daily</strong><p class="micro">10:00 AM – 10:00 PM, Monday to Sunday</p></div>
+          <div class="card card-paper stack"><div class="avatar">◎</div><strong>Instagram</strong><p class="micro"><a href="https://www.instagram.com/kapediem.ph/" target="_blank" rel="noopener">@kapediem.ph</a></p></div>
+          <div class="card card-paper stack"><div class="avatar">☎</div><strong>Call us</strong><p class="micro"><a href="tel:+639300214475">+63 930 021 4475</a></p></div>
+        </div>
+
+        <h2 class="display display-md">A little more than coffee</h2>
+        <div class="photo photo--img photo-wide" role="img" aria-label="At Kapé Diem café" style="background-image:url('assets/kape-diem-cafe.jpg')">
+        </div>
+        <ul class="event-list">
+          <li>KD Pickleball open play — schedules posted on Facebook</li>
+          <li>Mati City Coffee Crawl 2026 — we're a participating café; get your Coffee Crawl Passport at the counter (₱100)</li>
+          <li>Limited-edition flavors — announced on Instagram &amp; Facebook</li>
+          <li>Open daily · 10AM–10PM</li>
+          <li>2nd Floor, Door 1, Valles Building — in front of PNB Mati</li>
+        </ul>
+        <p class="body-text">Good company, no experience required. Ask the team what’s coming up.</p>
+      </div>
+    </section>
+
+    <!-- ============================ CONTACT ============================ -->
+    <section class="view" id="view-contact" aria-labelledby="contact-title">
+      <div class="page-pad contact-layout">
+        <div>
+          <p class="eyebrow">Find us</p>
+          <h1 class="display display-lg" id="contact-title">A little tucked away.<br />A lot worth finding.</h1>
+          <p class="body-text">Follow the smell of fresh coffee. We’ll take it from there.</p>
+
+          <div class="card map-card">
+            <iframe class="map-embed" title="Map showing Kapé Diem — 2nd Floor, Door 1, Valles Building, Rizal Street, City of Mati (in front of PNB Mati)" src="https://www.google.com/maps?q=Kap%C3%A9+Diem+Valles+Building+Rizal+Street+Mati+City&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            <div class="map-actions">
+              <a class="pill pill-dark pill-sm" href="https://maps.app.goo.gl/wpshfy6xU4fyFgMQ7" target="_blank" rel="noopener">Open in Maps</a>
+              <a class="pill pill-light pill-sm" href="https://maps.app.goo.gl/wpshfy6xU4fyFgMQ7" target="_blank" rel="noopener">Get Directions</a>
+            </div>
+          </div>
+
+          <h2 class="display display-md">2nd Floor, Door 1, Valles Building,<br />Rizal Street, City of Mati</h2>
+          <p class="body-text">Right in front of PNB Mati — head up to the second floor, Door 1.</p>
+          <p class="body-text">On foot · We’re on Rizal Street in the heart of Mati — look for the Valles Building across from PNB.</p>
+          <p class="body-text">By car · Public parking is available around downtown Mati. Please keep driveways clear.</p>
+          <p class="body-text">Public transport · Ask to be dropped along Rizal Street near PNB Mati, then head up to Door 1 on the 2nd floor.</p>
+
+          <div class="card card-sand hours-card">
+            <h2 class="display display-md">There’s time for a cup.</h2>
+            <p class="body-text muted">● Open daily · 10AM–10PM</p>
+            <ul class="hours">
+              <li><span>Monday</span><span>10AM–10PM</span></li>
+              <li><span>Tuesday</span><span>10AM–10PM</span></li>
+              <li><span>Wednesday</span><span>10AM–10PM</span></li>
+              <li><span>Thursday</span><span>10AM–10PM</span></li>
+              <li><span>Friday</span><span>10AM–10PM</span></li>
+              <li><span>Saturday</span><span>10AM–10PM</span></li>
+              <li><span>Sunday</span><span>10AM–10PM</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="display display-md">Say hello, your way.</h2>
+          <ul class="contact-list">
+            <li><a href="tel:+639300214475">Call · +63 930 021 4475</a></li>
+            <li><a href="mailto:kapediem28@gmail.com">kapediem28@gmail.com</a></li>
+            <li><a href="https://www.facebook.com/p/Kap%C3%A9-Diem-100071351932137/" target="_blank" rel="noopener">Message us on Facebook</a></li>
+            <li><a href="https://www.instagram.com/kapediem.ph/" target="_blank" rel="noopener">Instagram · @kapediem.ph</a></li>
+            <li><a href="https://www.facebook.com/p/Kap%C3%A9-Diem-100071351932137/" target="_blank" rel="noopener">Facebook · Kapé Diem</a></li>
+          </ul>
+
+          <h2 class="display display-md">Leave us a little note</h2>
+          <p class="body-text">Questions, kind words, big ideas—we’re listening.</p>
+          <form class="res-form card card-paper note-form" id="contact-form" novalidate>
+            <div class="field">
+              <label for="contact-name">Name</label>
+              <input id="contact-name" type="text" required placeholder="Your name" />
+            </div>
+            <div class="field">
+              <label for="contact-email">Email</label>
+              <input id="contact-email" type="email" required placeholder="Email address" />
+            </div>
+            <div class="field">
+              <label for="contact-topic">Topic</label>
+              <select id="contact-topic">
+                <option>General question</option>
+                <option>Reservation</option>
+                <option>Order</option>
+                <option>Events</option>
+                <option>Partnerships</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="contact-message">Message</label>
+              <textarea id="contact-message" rows="3" required placeholder="How can we help?"></textarea>
+            </div>
+            <p class="form-error" id="contact-error" role="alert" hidden></p>
+            <button class="pill pill-dark pill-block" type="submit">Send message</button>
+            <p class="micro center">We usually reply within 1–2 café days.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== FAQ ============================== -->
+    <section class="view" id="view-faq" aria-labelledby="faq-title">
+      <div class="page-pad narrow">
+        <h1 class="display display-lg" id="faq-title">A few good questions</h1>
+        <p class="body-text">Everything you might want to know before you visit.</p>
+        <div class="faq-list" id="faq-list"><!-- rendered --></div>
+        <div class="card card-sand stack">
+          <h2 class="display display-md">Still curious?</h2>
+          <div class="row-wrap">
+            <a href="#/contact" class="pill pill-dark">Contact us</a>
+            <a href="#/reserve" class="pill pill-light">Reserve a seat</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <p class="display display-md"><img class="brand-logo" src="assets/kape-diem-logo.jpg" alt="" /> Kapé Diem</p>
+        <p class="body-text"><a href="https://www.instagram.com/kapediem.ph/" target="_blank" rel="noopener">Instagram @kapediem.ph</a> · <a href="https://www.facebook.com/p/Kap%C3%A9-Diem-100071351932137/" target="_blank" rel="noopener">Facebook</a><br />Open daily · 10AM–10PM</p>
+      </div>
+      <div class="footer-news">
+        <p class="body-text">A note from our little corner.</p>
+        <form class="newsletter" id="newsletter-form">
+          <label class="sr-only" for="newsletter-email">Email address</label>
+          <input id="newsletter-email" type="email" placeholder="Email address" required />
+          <button class="pill pill-dark pill-sm" type="submit">Count me in</button>
+        </form>
+      </div>
+      <p class="micro footer-copy">© Kapé Diem · Made with care.</p>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="App">
+    <a href="#/" data-nav="home" aria-label="Home">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="#/menu" data-nav="menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>Menu</span>
+    </a>
+    <a href="#/reserve" data-nav="reserve" aria-label="Reserve">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 10h16M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>Reserve</span>
+    </a>
+    <a href="#/rewards" data-nav="rewards" aria-label="Rewards">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5L12 3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span>Rewards</span>
+    </a>
+    <a href="#/more" data-nav="more" aria-label="More">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>
+      <span>More</span>
+    </a>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/checkout.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

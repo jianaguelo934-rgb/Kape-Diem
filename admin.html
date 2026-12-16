@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kapé Diem staff admin — sign in to manage reservations, orders, menu, and store settings." />
+  <meta name="theme-color" content="#F5EBDD" />
+  <meta name="robots" content="noindex" />
+  <title>Kapé Diem Admin · Staff only</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=DM+Sans:ital,wght@0,400;0,500;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="assets/kape-diem-logo.jpg" />
+</head>
+<body data-page="admin">
+
+  <a class="skip-link" href="#admin-app">Skip to admin content</a>
+
+  <!-- PIN gate: verified server-side via /api/admin/login when served over http. -->
+  <main id="admin-lock" class="admin-lock">
+    <form id="admin-lock-form" class="card card-paper admin-lock-card">
+      <p class="eyebrow">Staff only</p>
+      <h1 class="display display-md">Café Admin</h1>
+      <p class="body-text">Enter the admin PIN to continue.</p>
+      <label class="sr-only" for="admin-pin-input">Admin PIN</label>
+      <input id="admin-pin-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" />
+      <p class="form-error" id="admin-lock-error" role="alert" hidden></p>
+      <button class="pill pill-dark pill-block" type="submit">Unlock</button>
+      <p class="micro center">Change the PIN in Store settings after signing in.</p>
+      <p class="micro center"><a href="index.html">← Back to customer site</a></p>
+    </form>
+  </main>
+
+  <div id="admin-app" hidden>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html"><img class="brand-logo" src="assets/kape-diem-logo.jpg" alt="" />Kapé Diem <span class="micro">Admin</span></a>
+        <button class="pill pill-light pill-sm" id="admin-lock-btn" type="button">Lock admin</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-pad">
+        <p class="eyebrow">Staff only</p>
+        <h1 class="display display-lg" id="admin-title">Café Admin</h1>
+        <p class="body-text">Live reservations, orders and menu — changes here apply on the customer site instantly for all customers.</p>
+
+        <div class="admin-stats" id="admin-stats"></div>
+
+        <h2 class="display display-md admin-h">Reservations</h2>
+        <div id="admin-reservations"></div>
+
+        <h2 class="display display-md admin-h">Orders</h2>
+        <div id="admin-orders"></div>
+
+        <h2 class="display display-md admin-h">Menu manager</h2>
+        <p class="micro">Edit any field, toggle sold out / homepage favorite, add or delete products, then save. The customer menu updates immediately.</p>
+        <div id="admin-menu"></div>
+        <button class="pill pill-dark" id="admin-save-menu" type="button">Save menu changes</button>
+
+        <h2 class="display display-md admin-h">Add a product</h2>
+        <div class="admin-row">
+          <div class="settings-grid" style="flex:1 1 100%">
+            <div class="field"><label for="adm-new-name">Name</label><input id="adm-new-name" type="text" placeholder="e.g. Calamansi Muffin" /></div>
+            <div class="field"><label for="adm-new-category">Category</label><input id="adm-new-category" type="text" list="admin-categories" placeholder="Pastries" /></div>
+            <div class="field"><label for="adm-new-price">Price (₱)</label><input id="adm-new-price" type="number" min="1" step="1" placeholder="120" /></div>
+            <div class="field"><label for="adm-new-photo">Image URL (optional)</label><input id="adm-new-photo" type="text" placeholder="https://…" /></div>
+            <div class="field span2"><label for="adm-new-desc">Description</label><input id="adm-new-desc" type="text" placeholder="Freshly baked, best with coffee." /></div>
+            <div class="field span2"><label for="adm-new-ingredients">Ingredients</label><textarea id="adm-new-ingredients" rows="2" placeholder="Wheat flour, calamansi juice and zest, eggs, butter, sugar"></textarea></div>
+          </div>
+        </div>
+        <button class="pill pill-dark" id="admin-add-item" type="button">Add to menu</button>
+        <datalist id="admin-categories"></datalist>
+
+        <h2 class="display display-md admin-h">Store settings</h2>
+        <div class="settings-grid">
+          <div class="field"><label for="adm-delivery-fee">Delivery fee (₱)</label><input id="adm-delivery-fee" type="number" min="0" step="1" /></div>
+          <div class="field"><label for="adm-points-divisor">Earn 1 point per ₱</label><input id="adm-points-divisor" type="number" min="1" step="1" /></div>
+          <div class="field"><label for="adm-credit-pastry">Free pastry credit (₱)</label><input id="adm-credit-pastry" type="number" min="0" step="1" /></div>
+          <div class="field"><label for="adm-credit-drink">Free drink credit (₱)</label><input id="adm-credit-drink" type="number" min="0" step="1" /></div>
+          <div class="field"><label for="adm-admin-pin">New admin PIN (blank = unchanged)</label><input id="adm-admin-pin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="New PIN" /></div>
+        </div>
+        <h3 class="label-strong">Promo codes</h3>
+        <div id="admin-promos"></div>
+        <div class="row-wrap" style="margin-top:12px">
+          <button class="pill pill-light pill-sm" id="admin-add-promo" type="button">+ Add promo code</button>
+          <button class="pill pill-dark pill-sm" id="admin-save-settings" type="button">Save settings</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <noscript>
+    <div class="page-pad"><div class="card card-sand stack">
+      <h1 class="display display-md">Kapé Diem Admin needs JavaScript.</h1>
+      <p class="body-text">Please enable JavaScript, or contact the café at +63 930 021 4475.</p>
+    </div></div>
+  </noscript>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/checkout.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
