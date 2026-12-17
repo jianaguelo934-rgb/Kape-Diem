@@ -182,13 +182,14 @@ function slotsBooked(dateISO) {
   const counts = {};
   for (const t of SLOTS) counts[t] = 0;
   for (const r of db.reservations) {
+    if (r.status === "cancelled") continue; // cancelled tables are free again
     if (r.dateISO === dateISO && counts[r.time] !== undefined) counts[r.time] += r.party > 2 ? 2 : 1;
   }
   return counts;
 }
 
 /* ------------------------------ business -------------------------------- */
-function createReservation(input) {
+function createReservation(input, member) {
   const { dateISO, time, party, seat, name, phone, email, notes } = input || {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateISO || "")) return { error: "Please choose a valid date." };
   if (dateISO < todayISO()) return { error: "That date is in the past — please pick a future date." };
@@ -207,10 +208,13 @@ function createReservation(input) {
     code, dateISO, time, party, seat,
     name: String(name).trim(), phone: String(phone).trim(),
     email: email ? String(email).trim() : "", notes: notes ? String(notes).trim() : "",
+    status: "confirmed",
+    memberId: member ? member.id : null,
+    createdAt: new Date().toISOString(),
   };
   db.reservations.push(reservation);
   persist();
-  broadcast("reservations", { code });
+  broadcast("reservations", { code, status: "confirmed" });
   return { reservation };
 }
 
@@ -350,7 +354,7 @@ async function handleApi(req, res, url) {
   if (p === "/api/reservations" && method === "POST") {
     const body = await readBody(req).catch(() => null);
     if (!body) return sendJson(res, 400, { error: "Invalid request body." });
-    const result = createReservation(body);
+    const result = createReservation(body, memberAuth(req));
     if (result.error) return sendJson(res, result.status || 400, { error: result.error });
     return sendJson(res, 201, { reservation: result.reservation });
   }
@@ -368,7 +372,15 @@ async function handleApi(req, res, url) {
     const code = decodeURIComponent(p.slice("/api/orders/".length, -"/status".length));
     const o = db.orders.find((x) => x.code === code);
     if (!o) return sendJson(res, 404, { error: "Order not found." });
-    return sendJson(res, 200, { code: o.code, status: o.status });
+    return sendJson(res, 200, { code: o.code, status: o.status, readyLabel: o.readyLabel, typeName: o.typeName });
+  }
+
+  // public reservation status (the code itself is the identifier on the guest's ticket)
+  if (p.startsWith("/api/reservations/") && method === "GET") {
+    const code = decodeURIComponent(p.slice("/api/reservations/".length));
+    const r = db.reservations.find((x) => x.code === code);
+    if (!r) return sendJson(res, 404, { error: "Reservation not found." });
+    return sendJson(res, 200, { reservation: { code: r.code, dateISO: r.dateISO, time: r.time, party: r.party, seat: r.seat, status: r.status || "confirmed" } });
   }
 
   /* -------- Kapé Club member accounts (optional login) -------- */
@@ -418,11 +430,18 @@ async function handleApi(req, res, url) {
     loginAttempts.delete(key);
     return sendJson(res, 200, { token: issueMemberToken(member.id), member: publicMember(member) });
   }
-  if (p.startsWith("/api/members/") && ["me", "logout", "redeem", "refund"].includes(p.slice("/api/members/".length))) {
+  if (p.startsWith("/api/members/") && ["me", "logout", "redeem", "refund", "reservations"].includes(p.slice("/api/members/".length))) {
     const member = memberAuth(req);
     if (!member) return sendJson(res, 401, { error: "Please log in again." });
     const action = p.slice("/api/members/".length);
     if (action === "me" && method === "GET") return sendJson(res, 200, { member: publicMember(member) });
+    if (action === "reservations" && method === "GET") {
+      const digits = member.phone.replace(/\D/g, "");
+      const mine = db.reservations
+        .filter((r) => r.memberId === member.id || (r.phone || "").replace(/\D/g, "") === digits)
+        .map((r) => ({ code: r.code, dateISO: r.dateISO, time: r.time, party: r.party, seat: r.seat, status: r.status || "confirmed" }));
+      return sendJson(res, 200, { reservations: mine });
+    }
     if (action === "logout" && method === "POST") {
       const h = String(req.headers.authorization || "").slice(7);
       memberTokens.delete(h);
@@ -457,6 +476,7 @@ async function handleApi(req, res, url) {
     p === "/api/reservations" && method === "GET",
     p.startsWith("/api/reservations/") && (method === "DELETE" || method === "PATCH"),
     p === "/api/orders" && method === "GET",
+    p === "/api/members" && method === "GET",
     p.startsWith("/api/orders/") && method === "PATCH",
     p === "/api/menu" && method === "PUT",
     p === "/api/settings" && method === "PUT",
@@ -470,13 +490,23 @@ async function handleApi(req, res, url) {
     if (p === "/api/orders" && method === "GET") {
       return sendJson(res, 200, { orders: db.orders });
     }
+    if (p === "/api/members" && method === "GET") {
+      return sendJson(res, 200, {
+        members: db.members.map((m) => ({
+          name: m.name, phone: m.phone, points: m.points, cups: m.cups,
+          pendingReward: m.pendingReward, createdAt: m.createdAt,
+          activities: (m.activities || []).slice(0, 5),
+        })),
+      });
+    }
     if (p.startsWith("/api/reservations/") && method === "DELETE") {
       const code = decodeURIComponent(p.slice("/api/reservations/".length));
-      const before = db.reservations.length;
-      db.reservations = db.reservations.filter((r) => r.code !== code);
-      if (db.reservations.length === before) return sendJson(res, 404, { error: "Reservation not found." });
-      persist(); broadcast("reservations", { code });
-      return sendJson(res, 200, { ok: true });
+      const r = db.reservations.find((x) => x.code === code);
+      if (!r) return sendJson(res, 404, { error: "Reservation not found." });
+      r.status = "cancelled"; // soft cancel so the guest can still see it was cancelled
+      r.cancelledAt = new Date().toISOString();
+      persist(); broadcast("reservations", { code, status: "cancelled" });
+      return sendJson(res, 200, { ok: true, reservation: r });
     }
     if (p.startsWith("/api/reservations/") && method === "PATCH") {
       const code = decodeURIComponent(p.slice("/api/reservations/".length));
@@ -486,7 +516,7 @@ async function handleApi(req, res, url) {
       if (body.time && SLOTS.includes(body.time)) r.time = body.time;
       if (Number.isInteger(body.party)) r.party = Math.min(10, Math.max(1, body.party));
       if (body.seat && SEATS.includes(body.seat)) r.seat = body.seat;
-      persist(); broadcast("reservations", { code });
+      persist(); broadcast("reservations", { code, status: r.status || "confirmed" });
       return sendJson(res, 200, { ok: true, reservation: r });
     }
     if (p.startsWith("/api/orders/") && method === "PATCH") {
@@ -494,7 +524,7 @@ async function handleApi(req, res, url) {
       const o = db.orders.find((x) => x.code === code);
       if (!o) return sendJson(res, 404, { error: "Order not found." });
       const body = await readBody(req).catch(() => ({}));
-      if (Number.isInteger(body.status)) o.status = Math.min(2, Math.max(0, body.status));
+      if (Number.isInteger(body.status)) o.status = Math.min(3, Math.max(0, body.status));
       persist(); broadcast("orders", { code, status: o.status });
       return sendJson(res, 200, { ok: true, order: o });
     }

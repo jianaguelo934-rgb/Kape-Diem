@@ -28,7 +28,7 @@ Plain HTML/CSS/JS, no build step.
 | File | Purpose |
 |---|---|
 | `index.html` | Customer app — all screens (hash-routed SPA views) |
-| `admin.html` | Separate PIN-gated staff page (stats, reservations, orders, menu manager, store settings) |
+| `admin.html` | Separate PIN-gated staff page (stats, reservations, orders, members, menu manager, store settings) |
 | `styles.css` | Design tokens + components (palette, Fraunces/DM Sans/Caveat, pills, cards, calendar, tab bar) |
 | `js/data.js` | Menu/products, categories, customization options, rewards catalog, FAQs, photos |
 | `js/state.js` | App state + persistence, settings, member session, helpers, server-data loading, realtime (SSE) events |
@@ -39,7 +39,7 @@ Plain HTML/CSS/JS, no build step.
 ## Screens & flows
 
 - **Home** — hero, story split, favorites rail, best seller, testimonials, stamp card, location/CTA band, footer newsletter.
-- **Reserve** — live calendar anchored to the real today (today outlined, tomorrow + 2:00 PM preselected, mirroring the design's Jun 17→18 state), time slots with Available / "2 left" / Full states + slot-specific waitlist (persisted), party-size stepper (1–10), seating preferences, details form, live summary card → confirmation ticket `KD–MMDD` with Add to Calendar (.ics download), Modify, two-tap Cancel.
+- **Reserve** — live calendar anchored to the real today (today outlined, tomorrow + 2:00 PM preselected, mirroring the design's Jun 17→18 state), time slots with Available / "2 left" / Full states + slot-specific waitlist (persisted), party-size stepper (1–10), seating preferences, details form, live summary card → confirmation ticket `KD–MMDD-NN` with Add to Calendar (.ics download), Modify, two-tap Cancel. Admin edits/cancellations reach the guest live (status on the ticket, toast, history), and logged-in members see their reservations from the server on any device.
 - **Menu** — search + category chips, 28 items across 6 categories with real ingredient lists (also shown on the homepage favorites rail).
 - **Item detail** — size/milk/temperature/sweetness/extras with live price math, quantity, notes, pairings, Add to Order.
 - **Bag / Checkout (5 steps)** — bag review with promo code (`KAPE10` = 10% off), order type (Pickup / Dine-in / Delivery ₱49, address when delivery), details validation, payment (GCash, Maya, Card, Cash — label adapts to pickup/delivery/dine-in) with a "preview payment issue" error state, order confirmation with Received → Brewing → Ready status that advances automatically (plus a manual Refresh) and points earned (1 pt / ₱10).

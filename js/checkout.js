@@ -313,6 +313,7 @@ async function placeOrder() {
     S.cups = Math.min(8, S.cups + 1);
     if (pts > 0) S.activities.unshift({ label: `Today · ${o.items?.[0]?.name || "Order"}`, pts: `+${pts} pts` });
     S.bag = []; S.promo = null; S.appliedReward = null;
+    if (data.member) applyMemberProfile(data.member); // server is the source of truth when logged in
     co.step = 5; co.paymentError = false;
     save(); updateBagBadge(); syncMemberUI();
     window.scrollTo({ top: 0 });
@@ -359,7 +360,6 @@ function placeOrderLocal() {
   });
   if (pts > 0) S.activities.unshift({ label: `Today · ${S.bag[0]?.name || "Order"}`, pts: `+${pts} pts` });
   S.bag = []; S.promo = null; S.appliedReward = null; // consumed by this order
-  if (data.member) applyMemberProfile(data.member); // server is the source of truth when logged in
   co.step = 5; co.paymentError = false;
   save(); updateBagBadge(); syncMemberUI();
   window.scrollTo({ top: 0 });
@@ -385,7 +385,7 @@ function renderStepDone(body) {
       }
     }, o.status === 0 ? 12000 : 25000);
   }
-  const statuses = ["Received", "Brewing", "Ready"];
+  const statuses = ["Received", "Brewing", "Ready", "Picked up"];
   const tracker = statuses.map((s, i) => {
     const mark = i < o.status ? "●" : i === o.status ? "◉" : "○";
     return `${mark} ${s}`;
@@ -418,7 +418,7 @@ function renderStepDone(body) {
           const d = await resp.json();
           S.lastOrder.status = d.status;
           save(); renderCheckout();
-          toast(S.lastOrder.status >= 2 ? "Your order is ready at the counter." : S.lastOrder.status === 1 ? "Your coffee is brewing." : "Still with the kitchen — hang tight.");
+          toast(S.lastOrder.status >= 3 ? "Order picked up. Enjoy!" : S.lastOrder.status >= 2 ? "Your order is ready at the counter." : S.lastOrder.status === 1 ? "Your coffee is brewing." : "Still with the kitchen — hang tight.");
         } else toast("Could not refresh status — please try again.");
       } catch (e) { toast("Could not refresh status — please try again."); }
       return;

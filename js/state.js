@@ -18,6 +18,7 @@ const defaultState = () => ({
   lastOrder: null,         // {code,total,type,timeLabel,readyLabel,pointsEarned,status,payment,name}
   reservations: [],        // confirmed reservation snapshots (admin view)
   orders: [],              // order history snapshots (admin view)
+  members: [],             // Kapé Club member list (admin view)
   menuOverrides: {},       // {itemId: {price, soldOut, name, category, desc, ingredients, notes, photo, featured, deleted}} — admin edits
   customItems: [],         // admin-created products (same shape as MENU items)
   settings: { deliveryFee: 49, pointsDivisor: 10, rewardCredits: { pastry: 145, drink: 189 }, promoCodes: { KAPE10: 0.1, TARA15: 0.15 } },
@@ -33,6 +34,7 @@ S.customItems = Array.isArray(S.customItems) ? S.customItems : [];
 S.menuOverrides = S.menuOverrides && typeof S.menuOverrides === "object" ? S.menuOverrides : {};
 S.reservations = Array.isArray(S.reservations) ? S.reservations : [];
 S.orders = Array.isArray(S.orders) ? S.orders : [];
+S.members = Array.isArray(S.members) ? S.members : [];
 const mergedSettings = Object.assign({ deliveryFee: 49, pointsDivisor: 10 }, S.settings || {});
 mergedSettings.rewardCredits = (S.settings && S.settings.rewardCredits) || { pastry: 145, drink: 189 };
 mergedSettings.promoCodes = (S.settings && S.settings.promoCodes) || { KAPE10: 0.1, TARA15: 0.15 };
@@ -96,8 +98,21 @@ async function loadMemberSession() {
   if (API_BASE === null || !memberToken()) return;
   try {
     const resp = await fetch(API_BASE + "/api/members/me", { headers: memberAuthHeaders() });
-    if (resp.ok) { const d = await resp.json(); applyMemberProfile(d.member); }
-    else if (resp.status === 401) clearMemberToken();
+    if (resp.ok) {
+      const d = await resp.json();
+      applyMemberProfile(d.member);
+      // merge this member's reservations from the server (works across devices)
+      const rr = await fetch(API_BASE + "/api/members/reservations", { headers: memberAuthHeaders() });
+      if (rr.ok) {
+        const list = (await rr.json()).reservations || [];
+        for (const r of list) {
+          const idx = (S.reservations || []).findIndex((x) => x.code === r.code);
+          if (idx >= 0) S.reservations[idx] = { ...S.reservations[idx], ...r };
+          else S.reservations.push(r);
+        }
+        save();
+      }
+    } else if (resp.status === 401) clearMemberToken();
   } catch (e) {}
 }
 
@@ -247,13 +262,15 @@ async function loadAdminData() {
   if (API_BASE === null) return;
   const headers = adminAuthHeaders();
   try {
-    const [r1, r2] = await Promise.all([
+    const [r1, r2, r3] = await Promise.all([
       fetch(API_BASE + "/api/reservations", { headers }),
       fetch(API_BASE + "/api/orders", { headers }),
+      fetch(API_BASE + "/api/members", { headers }),
     ]);
     if (!r1.ok || !r2.ok) return false;
     S.reservations = (await r1.json()).reservations || [];
     S.orders = (await r2.json()).orders || [];
+    if (r3.ok) S.members = (await r3.json()).members || [];
     if (S.lastOrder) {
       const lo = S.orders.find((o) => o.code === S.lastOrder.code);
       if (lo) S.lastOrder.status = lo.status;
@@ -287,14 +304,43 @@ function connectEvents() {
         else if (adminUnlocked()) renderAdmin();
       } else if (msg.type === "orders") {
         if (isAdminPage) { await loadAdminData(); if (adminUnlocked()) renderAdmin(); }
-        else if (S.lastOrder && msg.code === S.lastOrder.code && typeof msg.status === "number") {
-          S.lastOrder.status = msg.status;
-          save();
-          if (co.step === 5 && currentRoute().name === "bag") renderCheckout();
+        else {
+          if (typeof msg.status === "number") {
+            const entry = (S.orders || []).find((o) => o.code === msg.code);
+            if (entry) entry.status = msg.status;
+          }
+          if (S.lastOrder && msg.code === S.lastOrder.code && typeof msg.status === "number") {
+            S.lastOrder.status = msg.status;
+            save();
+            if (co.step === 5 && currentRoute().name === "bag") renderCheckout();
+          } else if ((S.orders || []).some((o) => o.code === msg.code)) {
+            save();
+          }
+          if (currentRoute().name === "more") renderMyHistory();
         }
       } else if (msg.type === "reservations") {
         if (isAdminPage) { await loadAdminData(); if (adminUnlocked()) renderAdmin(); }
-        else { availabilityCache = {}; if (currentRoute().name === "reserve") renderTimes(); }
+        else {
+          availabilityCache = {};
+          if (currentRoute().name === "reserve") renderTimes();
+          // keep the guest's own reservation in step with café changes
+          if (msg.code && ((S.reservation && S.reservation.code === msg.code) || (S.reservations || []).some((r) => r.code === msg.code))) {
+            try {
+              const resp = await fetch(API_BASE + "/api/reservations/" + encodeURIComponent(msg.code));
+              if (resp.ok) {
+                const upd = (await resp.json()).reservation;
+                if (S.reservation && S.reservation.code === upd.code) S.reservation = { ...S.reservation, ...upd };
+                const idx = (S.reservations || []).findIndex((r) => r.code === upd.code);
+                if (idx >= 0) S.reservations[idx] = { ...S.reservations[idx], ...upd };
+                else if (S.reservation && S.reservation.code === upd.code) S.reservations.push(upd);
+                save();
+                if (upd.status === "cancelled") toast("Your reservation was cancelled by the café.");
+                if (currentRoute().name === "confirmed") renderTicket();
+                if (currentRoute().name === "more") renderMyHistory();
+              }
+            } catch (e) {}
+          }
+        }
       }
     };
   } catch (e) {}

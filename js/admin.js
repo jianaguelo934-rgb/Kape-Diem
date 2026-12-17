@@ -1,6 +1,7 @@
 "use strict";
 
-const ORDER_STATUSES = ["Received", "Brewing", "Ready"];
+const ORDER_STATUSES = ["Received", "Brewing", "Ready", "Picked up"];
+let adminOrderFilter = "all"; // all | active | done
 
 function renderAdmin() {
   const todayISO = toISODate(TODAY);
@@ -18,7 +19,7 @@ function renderAdmin() {
 
   const resList = [...S.reservations].sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time));
   const timeOptions = TIME_SLOTS.flatMap((g) => g.times);
-  $("#admin-reservations").innerHTML = resList.length ? resList.map((r) => `
+  const resRow = (r) => `
     <div class="admin-row">
       <div>
         <p><strong>${esc(r.code)}</strong> · ${esc(fmtDateLong(parseISODate(r.dateISO)))}</p>
@@ -31,11 +32,30 @@ function renderAdmin() {
         <button class="pill pill-dark pill-sm" type="button" data-admin-save-res="${esc(r.code)}">Save</button>
         <button class="pill pill-light pill-sm" type="button" data-admin-cancel-res="${esc(r.code)}">Cancel</button>
       </div>
-    </div>`).join("")
+    </div>`;
+  const cancelledRes = resList.filter((r) => r.status === "cancelled").reverse();
+  const upcomingRes = resList.filter((r) => r.status !== "cancelled" && r.dateISO >= todayISO);
+  const pastRes = resList.filter((r) => r.status !== "cancelled" && r.dateISO < todayISO).reverse();
+  const cancelledRow = (r) => `
+    <div class="admin-row">
+      <div>
+        <p><strong>${esc(r.code)}</strong> · ${esc(fmtDateLong(parseISODate(r.dateISO)))}</p>
+        <p class="micro">${esc(r.name)} · ${esc(r.phone)}</p>
+      </div>
+      <span class="status-pill">Cancelled</span>
+    </div>`;
+  $("#admin-reservations").innerHTML = resList.length
+    ? `${upcomingRes.length ? `<p class="admin-group-head">Upcoming · ${upcomingRes.length}</p>` + upcomingRes.map(resRow).join("") : ""}
+       ${pastRes.length ? `<details class="admin-history"><summary class="admin-group-head">Past reservations · ${pastRes.length}</summary>${pastRes.map(resRow).join("")}</details>` : ""}
+       ${cancelledRes.length ? `<details class="admin-history"><summary class="admin-group-head">Cancelled · ${cancelledRes.length}</summary>${cancelledRes.map(cancelledRow).join("")}</details>` : ""}`
     : `<div class="admin-row"><p class="micro">No reservations yet — they’ll appear here when guests book.</p></div>`;
 
   const orderList = [...S.orders].reverse();
-  $("#admin-orders").innerHTML = orderList.length ? orderList.map((o) => `
+  const activeOrders = orderList.filter((o) => (o.status || 0) < 3);
+  const doneOrders = orderList.filter((o) => (o.status || 0) >= 3);
+  const orderCounts = { all: orderList.length, active: activeOrders.length, done: doneOrders.length };
+  const shownOrders = adminOrderFilter === "active" ? activeOrders : adminOrderFilter === "done" ? doneOrders : orderList;
+  const orderRow = (o) => `
     <div class="admin-row">
       <div>
         <p><strong>${esc(o.code)}</strong> · ${esc(o.typeName)} · ${esc(o.timeLabel || "")}</p>
@@ -44,14 +64,32 @@ function renderAdmin() {
       <div class="admin-row-side">
         <span class="status-pill">${ORDER_STATUSES[o.status] || "Received"}</span>
         <strong>${money(o.total)}</strong>
-        <button class="pill pill-light pill-sm" type="button" data-admin-advance-order="${esc(o.code)}" ${o.status >= 2 ? "disabled" : ""}>${o.status >= 2 ? "Ready" : "Advance"}</button>
+        <button class="pill pill-light pill-sm" type="button" data-admin-advance-order="${esc(o.code)}" ${o.status >= 3 ? "disabled" : ""}>${o.status >= 3 ? "Picked up" : o.status === 2 ? "Mark picked up" : "Advance"}</button>
       </div>
-    </div>`).join("")
-    : `<div class="admin-row"><p class="micro">No orders yet — they’ll appear here when guests check out.</p></div>`;
+    </div>`;
+  $("#admin-orders").innerHTML = `
+    <div class="chips admin-filters" role="tablist" aria-label="Filter orders">
+      ${[["all", "All"], ["active", "In progress"], ["done", "Completed"]].map(([id, label]) =>
+        `<button type="button" class="chip${adminOrderFilter === id ? " is-active" : ""}" data-admin-order-filter="${id}" role="tab" aria-selected="${adminOrderFilter === id}">${label} · ${orderCounts[id]}</button>`).join("")}
+    </div>` + (shownOrders.length ? shownOrders.map(orderRow).join("")
+      : `<div class="admin-row"><p class="micro">${adminOrderFilter === "active" ? "No orders in progress." : adminOrderFilter === "done" ? "No completed orders yet." : "No orders yet — they’ll appear here when guests check out."}</p></div>`);
 
   const catList = menuCategories().slice(1);
   const dl = $("#admin-categories");
   if (dl) dl.innerHTML = catList.map((c) => `<option value="${esc(c)}"></option>`).join("");
+
+  const memberList = [...(S.members || [])].sort((a, b) => (b.points || 0) - (a.points || 0));
+  $("#admin-members").innerHTML = memberList.length ? memberList.map((m) => `
+    <div class="admin-row">
+      <div>
+        <p><strong>${esc(m.name)}</strong> · ${esc(m.phone)}</p>
+        <p class="micro">${m.points} points · ${m.cups || 0} of 8 cups${m.pendingReward ? ` · reward waiting: ${esc(m.pendingReward.rewardId)} credit ₱${m.pendingReward.credit}` : ""}${m.createdAt ? ` · joined ${esc(new Date(m.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))}` : ""}</p>
+      </div>
+      <div class="admin-row-side">
+        <span class="status-pill">${m.points >= 700 ? "Insider" : m.points >= 300 ? "Barista’s Friend" : "Regular"}</span>
+      </div>
+    </div>`).join("")
+    : `<div class="admin-row"><p class="micro">No Kapé Club members yet.</p></div>`;
 
   $("#admin-menu").innerHTML = allItems().map((m) => {
     const eff = effectiveItem(m);
@@ -97,8 +135,9 @@ function renderAdmin() {
 }
 
 function adminCancelReservation(code) {
-  S.reservations = S.reservations.filter((r) => r.code !== code);
-  if (S.reservation && S.reservation.code === code) S.reservation = null;
+  const entry = S.reservations.find((r) => r.code === code);
+  if (entry) entry.status = "cancelled";
+  if (S.reservation && S.reservation.code === code) S.reservation = { ...S.reservation, status: "cancelled" };
   if (API_BASE !== null) fetch(API_BASE + "/api/reservations/" + encodeURIComponent(code), { method: "DELETE", headers: adminAuthHeaders() }).catch(() => {});
   save();
   renderAdmin();
@@ -186,12 +225,12 @@ function adminSaveReservation(code) {
 function adminAdvanceOrder(code) {
   const entry = S.orders.find((o) => o.code === code);
   if (!entry) return;
-  entry.status = Math.min(2, entry.status + 1);
+  entry.status = Math.min(3, entry.status + 1);
   if (S.lastOrder && S.lastOrder.code === code) S.lastOrder.status = entry.status;
   if (API_BASE !== null) fetch(API_BASE + "/api/orders/" + encodeURIComponent(code), { method: "PATCH", headers: { "Content-Type": "application/json", ...adminAuthHeaders() }, body: JSON.stringify({ status: entry.status }) }).catch(() => {});
   save();
   renderAdmin();
-  toast(entry.status >= 2 ? `${code} is ready.` : `${code} is now ${ORDER_STATUSES[entry.status]}.`);
+  toast(`${code} is now ${ORDER_STATUSES[entry.status]}.`);
 }
 
 function adminAddItem() {
@@ -276,6 +315,8 @@ function bindAdminControls() {
     if (admRestore) adminRestoreItem(admRestore.dataset.adminRestoreItem);
     const admSaveRes = e.target.closest("[data-admin-save-res]");
     if (admSaveRes) adminSaveReservation(admSaveRes.dataset.adminSaveRes);
+    const ordFilter = e.target.closest("[data-admin-order-filter]");
+    if (ordFilter) { adminOrderFilter = ordFilter.dataset.adminOrderFilter; renderAdmin(); return; }
     const admAdvance = e.target.closest("[data-admin-advance-order]");
     if (admAdvance) adminAdvanceOrder(admAdvance.dataset.adminAdvanceOrder);
     const promoRemove = e.target.closest("[data-promo-remove]");

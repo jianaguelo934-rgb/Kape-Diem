@@ -118,6 +118,7 @@ function navigate(view) {
   if (name === "confirmed") renderTicket();
   if (name === "rewards") renderRewards();
   if (name === "reserve") { renderCalendar(); renderTimes(); renderSeating(); syncReservationSummary(); }
+  if (name === "more") renderMyHistory();
 
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -265,7 +266,7 @@ async function confirmReservation() {
   if (API_BASE !== null) {
     try {
       const resp = await fetch(API_BASE + "/api/reservations", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...memberAuthHeaders() },
         body: JSON.stringify({
           dateISO: toISODate(d), time: resDraft.time, party: resDraft.party, seat: resDraft.seat,
           name: $("#res-name").value.trim(), phone: $("#res-phone").value.trim(),
@@ -313,6 +314,7 @@ function renderTicket() {
   $("#confirmed-sub").textContent = `See you soon, ${first}. Your little corner is waiting.`;
   $("#ticket").innerHTML = `
     <p class="ticket-code">RESERVATION&nbsp;&nbsp;${esc(r.code)}</p>
+    ${r.status === "cancelled" ? `<p class="micro" style="color:var(--clay)"><strong>Reservation cancelled by the café.</strong> Please book a new time or call +63 930 021 4475.</p>` : ""}
     <p class="ticket-date">${esc(fmtDateLong(parseISODate(r.dateISO)))}</p>
     <div class="ticket-row"><span>${esc(r.time)}</span><span>${r.party} ${r.party === 1 ? "guest" : "guests"}</span></div>
     <p>${esc(seatName(r.seat))}</p>
@@ -530,6 +532,11 @@ function renderRewards() {
 function renderMemberAuth() {
   const wrap = $("#member-auth");
   if (!wrap) return;
+  if (API_BASE === null) {
+    // offline (file:// or no backend): member accounts need the server, so don't show a dead form
+    wrap.innerHTML = `<p class="micro">Member login is available when the site is running with its server. Offline, your points stay in this browser.</p>`;
+    return;
+  }
   if (S.memberProfile) {
     wrap.innerHTML = `<div class="card card-paper member-auth-row">
       <div>
@@ -655,6 +662,53 @@ async function removeReward() {
   }
   save(); syncMemberUI(); renderCheckout();
   toast(`${name} removed — ${pts} points refunded.`);
+}
+
+/* ------------------------------ my history ------------------------------ */
+function renderMyHistory() {
+  const wrap = $("#my-history");
+  if (!wrap) return;
+  const todayISO = toISODate(TODAY);
+  const reservations = [...(S.reservations || [])]
+    .sort((a, b) => (b.dateISO + b.time).localeCompare(a.dateISO + a.time)).slice(0, 5);
+  const orders = [...(S.orders || [])].reverse().slice(0, 5);
+
+  wrap.innerHTML = `
+    <h3 class="admin-group-head">Reservations</h3>
+    ${reservations.length ? reservations.map((r) => `
+      <div class="admin-row">
+        <div>
+          <p><strong>${esc(r.code)}</strong> · ${esc(fmtDateLong(parseISODate(r.dateISO)))}</p>
+          <p class="micro">${esc(r.time)} · ${r.party} ${r.party === 1 ? "guest" : "guests"} · ${esc(seatName(r.seat))}</p>
+        </div>
+        <span class="status-pill">${r.status === "cancelled" ? "Cancelled" : r.dateISO >= todayISO ? "Upcoming" : "Past"}</span>
+      </div>`).join("") : `<p class="micro">No reservations yet.</p>`}
+    <h3 class="admin-group-head">Orders</h3>
+    ${orders.length ? orders.map((o) => `
+      <div class="admin-row">
+        <div>
+          <p><strong>${esc(o.code)}</strong> · ${money(o.total)}</p>
+          <p class="micro">${esc(o.itemsText || "")}${o.createdLabel ? " · " + esc(o.createdLabel) : ""}</p>
+        </div>
+        <span class="status-pill">${ORDER_STATUSES[o.status] || "Received"}</span>
+      </div>`).join("") : `<p class="micro">No orders yet.</p>`}
+    <p class="micro">Showing your latest 5 reservations and orders saved in this browser or account.</p>`;
+}
+
+async function trackOrder() {
+  const out = $("#track-result");
+  if (!out) return;
+  const digits = ($("#track-code").value || "").replace(/\D/g, "");
+  if (digits.length !== 4) { out.textContent = "Order codes look like KD–5054 (4 digits)."; return; }
+  if (API_BASE === null) { out.textContent = "Order tracking needs the server running."; return; }
+  const code = "KD–" + digits;
+  try {
+    const resp = await fetch(API_BASE + "/api/orders/" + encodeURIComponent(code) + "/status");
+    if (!resp.ok) { out.textContent = "We couldn’t find that order code."; return; }
+    const d = await resp.json();
+    const label = ORDER_STATUSES[d.status] || "Received";
+    out.textContent = `${d.code} · ${label}${d.typeName ? " · " + d.typeName : ""}${d.readyLabel && d.status < 3 ? " · ready around " + d.readyLabel : ""}`;
+  } catch (e) { out.textContent = "Could not reach the server."; }
 }
 
 /* ---------------------------------- faq --------------------------------- */
@@ -840,6 +894,10 @@ function initControls() {
     renderMenu();
   });
 
+  // Track an order by code
+  $("#track-btn")?.addEventListener("click", trackOrder);
+  $("#track-code")?.addEventListener("keydown", (e) => { if (e.key === "Enter") trackOrder(); });
+
   // Item quantity + add
   $("#item-minus").addEventListener("click", () => {
     if (!itemDraft) return;
@@ -916,6 +974,15 @@ async function init() {
   if (document.body.dataset.page === "admin") { initAdminPage(); return; }
   await loadServerData();
   await loadMemberSession();
+  // the Google map needs internet; offline show the address instead
+  const mapEmbed = document.querySelector(".map-embed");
+  if (mapEmbed && navigator.onLine === false) {
+    mapEmbed.outerHTML = `<div class="map-offline">
+      <p class="display display-md">Kapé Diem</p>
+      <p class="body-text">2nd Floor, Door 1, Valles Building, Rizal Street, City of Mati</p>
+      <p class="micro">Right in front of PNB Mati · Open daily 10AM–10PM</p>
+    </div>`;
+  }
   renderHomeFavorites();
   renderMenuChips();
   renderMenu();
